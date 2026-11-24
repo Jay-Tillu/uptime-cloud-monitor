@@ -1,0 +1,23 @@
+# Production EC2 systemd service example for Node.js Next.js.
+# Use the Node.js binary path from the AMI; /usr/bin/npm is illustrative.
+[Unit]
+Description=Uptime Next.js Monitoring Dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=uptime
+Group=uptime
+WorkingDirectory=/opt/uptime
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/uptime/uptime.env
+ExecStart=/usr/bin/npm run start -- --hostname 0.0.0.0 --port 3000
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
