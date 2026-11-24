@@ -84,8 +84,8 @@ The EC2 read API queries `begins_with(recordKey,"CHECK#")`, ensuring the `STATE`
 ### Deployment artifacts
 
 1. On a machine with dependencies installed: `npm install` (a new package-lock is generated), `npm run build`.
-2. Lambda bundling: `bash scripts/package-lambda.sh`, then upload `uptime-lambda.zip` to Lambda; handler is `index.handler`.
-3. EC2: deploy this source with installed production dependencies and built `.next` files to `/opt/uptime`; configure systemd from `deploy/uptime.service` after checking npm path and service user.
+2. Lambda bundling: `bash cloud/aws/scripts/package-lambda.sh`, then upload `uptime-lambda.zip` to Lambda; handler is `index.handler`.
+3. EC2: deploy this source with installed production dependencies and built `.next` files to `/opt/uptime`; configure systemd from `cloud/aws/deploy/uptime.service` after checking npm path and service user.
 4. Configure ALB target health, ACM HTTPS and DNS. Do the public test EC2 **after** Uptime app deployment.
 5. Confirm SNS subscription, scheduler role, EC2 and Lambda IAM permissions, DynamoDB routing and endpoint connectivity.
 
