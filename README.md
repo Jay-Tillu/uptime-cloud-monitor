@@ -1,39 +1,119 @@
-# Uptime — AWS Cloud Engineering Lab
 
-A short-lived learning lab to practice **VPC, public ALB, private EC2, IAM instance profiles, DynamoDB, EventBridge Scheduler, Lambda, SNS and CloudWatch**. The app is intentionally basic; the main deliverable is hands-on AWS operations and incident testing.
+# Uptime — AWS Cloud Monitoring Project
+
+Uptime is a website availability monitoring application that I built and deployed on AWS as a hands-on cloud engineering project.
+
+The goal was to understand how different AWS services work together in a real application — from hosting and networking to background processing, monitoring, security, and troubleshooting.
+
+Rather than working with individual AWS services in isolation, I wanted to build something functional, deploy it, test it, and manage its infrastructure through the complete lifecycle.
+
+## Application Preview
+
+> Additional application screenshots and AWS configuration evidence are available in [docs/screenshots/](docs/screenshots/).
 
 ## Architecture
 
-`Internet -> HTTPS ALB -> private EC2 Next.js -> DynamoDB` (via gateway VPC endpoint)
 
-`EventBridge Scheduler -> Lambda (outside VPC) -> monitored websites -> DynamoDB + SNS`
 
-`Private EC2 -> Lambda Invoke` (through Lambda interface VPC endpoint) for optional manual checks.
 
-See **[AWS implementation guide](cloud/aws/docs/AWS-IMPLEMENTATION.md)** for all resource names, IAM, networking, and acceptance tests.
+```mermaid
+flowchart TD
+    A["User Adds Website URL"] --> B["Website Added to Monitoring"]
 
-## Files
+    B --> C["Automatic or Manual Health Check"]
 
-- `src/components/`: existing dashboard and monitoring cards (preserved).
-- `src/app/api/`: Next.js history, incidents and manual check endpoints.
-- `src/lib/check-store.ts`: local JSON in development; DynamoDB in production.
-- `cloud/aws/lambda/index.mjs`: scheduled probes, state transitions and SNS notifications.
-- `cloud/aws/scripts/package-lambda.sh`: creates a Lambda deployment ZIP using esbuild.
-- `cloud/aws/deploy/uptime.service`: example systemd unit for private EC2.
-- `tests/`: incident state machine unit tests.
+    C --> D["Check Website Availability"]
 
-## Local smoke test (one time only)
+    D --> E{"Website Status?"}
 
-```bash
-npm install
-npm run build
-npx vitest run
+    E -->|"Online"| F["Record Successful Check"]
+    E -->|"Offline"| G["Record Failed Check"]
+
+    F --> H["Update Dashboard & History"]
+    G --> H
+
+    G -->|"New Downtime Incident"| I["Send Downtime Alert"]
+
+    H --> J["Continue Monitoring"]
+    J --> C
+
+    F -.->|"Recovery After Downtime"| K["Send Recovery Alert"]
 ```
 
-For local UI preview only, `npm run dev` uses the existing `.local-data` format if present. The ZIP excludes local observations, node_modules, generated builds and secrets.
 
-**Important:** The uploaded project did not include the newly required AWS SDK packages. Because registry access was unavailable in the packaging environment, a new `package-lock.json` must be generated with `npm install` before using `npm ci`. This package has not undergone a full dependency-installed Next.js build in the packaging environment.
+*The Next.js application runs on EC2, while scheduled website checks are handled by Lambda. DynamoDB stores monitoring data, SNS handles notifications, and CloudWatch provides operational visibility.*
 
-## Cloud deployment
+### AWS Architecture Screenshot
 
-Provisioning is **not automatic**. AWS resources should be created later in the console with the implementation guide. Manual checks are disabled by default on public production deployments to prevent abuse; scheduled checks continue independently.
+![AWS Architecture](docs/architecture/uptime-cloud-monitor-aws-architecture.png)
+
+*Architecture overview of the AWS services used in this project.*
+
+## Technology Stack
+
+| Component | Technology |
+|---|---|
+| Frontend | Next.js, TypeScript, Tailwind CSS |
+| Application Hosting | Amazon EC2, PM2 |
+| Website Health Checks | AWS Lambda |
+| Scheduled Execution | Amazon EventBridge |
+| Database | Amazon DynamoDB |
+| Notifications | Amazon SNS |
+| Logs & Monitoring | Amazon CloudWatch |
+| Security | IAM Roles, Security Groups |
+| Domain | Custom Domain / DNS |
+
+## What I Implemented
+
+### Application Hosting
+
+Deployed the Next.js application on an EC2 instance and managed the application process using PM2. Worked with instance configuration, networking, security groups, and application accessibility.
+
+### Serverless Monitoring
+
+Used AWS Lambda to perform scheduled website availability checks. This separated monitoring operations from the frontend server, similar to how background workloads are handled in real applications.
+
+### Database & Notifications
+
+Integrated DynamoDB to store monitoring information and Amazon SNS for alert notifications, allowing monitoring results to be processed and retained independently of the application interface.
+
+### Security & Access Management
+
+Configured IAM Roles and service permissions, keeping application access separate from infrastructure permissions. Worked with Security Groups and AWS networking to control connectivity.
+
+### Logging & Troubleshooting
+
+Used CloudWatch logs and AWS service-level troubleshooting to investigate application and infrastructure issues, including Lambda execution, permissions, and service integration.
+
+### Cost Management & Cleanup
+
+Reviewed the resources and costs involved in running the application. After completing deployment and validation, I cleaned up the AWS infrastructure to avoid unnecessary ongoing charges.
+
+## What I Learned
+
+This project helped me understand several things that are easy to miss when learning AWS services individually:
+
+- How a frontend application interacts with serverless backend components.
+- How IAM permissions affect communication between AWS services.
+- How networking and application configuration influence accessibility.
+- How to investigate failures using logs rather than relying only on service status.
+- How infrastructure cost, security, and operational maintenance influence architecture decisions.
+
+The setup was intentionally small, but it covered important parts of a real cloud application lifecycle: **deployment, integration, security, monitoring, troubleshooting, and cleanup.**
+
+## Project Documentation
+
+| Document | Description |
+|---|---|
+| [Deployment](docs/deployment.md) | AWS infrastructure setup, application deployment, and service configuration |
+| [Troubleshooting](docs/troubleshooting.md) | Issues encountered, investigation, root causes, and fixes |
+| [Cost & Cleanup](docs/cost-and-cleanup.md) | AWS resource costs, usage considerations, and infrastructure cleanup |
+| [Screenshots](docs/screenshots/) | Application screenshots and AWS configuration evidence |
+
+## Project Status
+
+**Completed — Infrastructure Cleaned Up**
+
+The application was deployed and tested on AWS as part of this project. The cloud resources were subsequently removed after validation to prevent ongoing charges.
+
+The repository retains the application source code and supporting documentation as evidence of the implementation.
